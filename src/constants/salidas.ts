@@ -2,7 +2,10 @@
 export const SALIDAS_AEREAS: Date[] = [
   new Date(2026, 9, 13), new Date(2026, 9, 27),
   new Date(2026, 10, 10), new Date(2026, 10, 28),
-  new Date(2026, 11, 8), new Date(2026, 11, 22), new Date(2026, 11, 29),
+  new Date(2026, 11, 8), new Date(2026, 11, 22),
+  new Date(2027, 0, 11), new Date(2027, 0, 25),
+  new Date(2027, 1, 8), new Date(2027, 1, 22),
+  new Date(2027, 2, 8), new Date(2027, 2, 22),
 ];
 
 // Salidas de hoy en adelante, en orden.
