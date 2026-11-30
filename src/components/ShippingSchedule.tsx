@@ -43,7 +43,10 @@ const ShippingSchedule: React.FC = () => {
   const processedOverview = [
     { month: 'OCTUBRE', year: 2026, m: 9, days: '13 y 27' },
     { month: 'NOVIEMBRE', year: 2026, m: 10, days: '10 y 28' },
-    { month: 'DICIEMBRE', year: 2026, m: 11, days: '8, 22 y 29' },
+    { month: 'DICIEMBRE', year: 2026, m: 11, days: '8 y 22' },
+    { month: 'ENERO', year: 2027, m: 0, days: '11 y 25' },
+    { month: 'FEBRERO', year: 2027, m: 1, days: '8 y 22' },
+    { month: 'MARZO', year: 2027, m: 2, days: '8 y 22' },
   ]
     .filter(item => new Date(item.year, item.m + 1, 1) > today)
     .map(item => ({ ...item, dist: (item.year - today.getFullYear()) * 12 + item.m - today.getMonth() }));
