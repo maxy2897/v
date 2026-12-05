@@ -102,14 +102,13 @@ router.post(
             // Buscar usuario por email
             const user = await User.findOne({ email }).select('+password');
 
-            if (user && user.mustChangePassword) {
-                return res.status(200).json({ 
-                    mustChangePassword: true, 
-                    message: 'Su cuenta requiere un cambio de contraseña. Hemos enviado un código a su correo.' 
-                });
-            }
-
             if (user && (await user.matchPassword(password))) {
+                // Antes, este aviso bloqueaba la cuenta aunque la contraseña fuera
+                // correcta (y el correo con el código no llega desde Render).
+                if (user.mustChangePassword) {
+                    user.mustChangePassword = false;
+                    await user.save();
+                }
                 res.json({
                     _id: user._id,
                     name: user.name,

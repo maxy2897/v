@@ -21,6 +21,8 @@ export const AdminUsers: React.FC = () => {
     const [newPassword, setNewPassword] = useState('');
     const [isDeleting, setIsDeleting] = useState(false);
     const [isResetting, setIsResetting] = useState(false);
+    const [tempPasswordInfo, setTempPasswordInfo] = useState<{ name: string, email: string, phone: string, tempPassword: string } | null>(null);
+    const [copied, setCopied] = useState(false);
 
     useEffect(() => {
         fetchUsers();
@@ -81,7 +83,7 @@ export const AdminUsers: React.FC = () => {
     };
 
     const handleResetPassword = async (userId: string, userName: string) => {
-        if (!window.confirm(`¿Solicitar que ${userName} cambie su contraseña al iniciar sesión?`)) return;
+        if (!window.confirm(`¿Crear una contraseña temporal para ${userName}? Su contraseña actual dejará de funcionar.`)) return;
 
         try {
             setIsResetting(true);
@@ -96,17 +98,33 @@ export const AdminUsers: React.FC = () => {
                 }
             });
 
-            if (!res.ok) {
-                const data = await res.json();
-                throw new Error(data.message || 'Error al solicitar cambio');
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.tempPassword) {
+                throw new Error(data.message || 'Error al crear la contraseña temporal');
             }
 
-            alert(`✅ Se ha solicitado el cambio de contraseña para ${userName}`);
+            setCopied(false);
+            setTempPasswordInfo({ name: userName, email: data.email, phone: data.phone || '', tempPassword: data.tempPassword });
         } catch (err: any) {
             alert(err.message || 'Error al procesar solicitud');
         } finally {
             setIsResetting(false);
         }
+    };
+
+    const tempPasswordMessage = (info: { name: string, email: string, tempPassword: string }) =>
+        `Hola ${info.name}, somos Bodipo Business. Hemos restablecido el acceso a tu cuenta.\n\n` +
+        `Entra en bodipobusiness.com con:\nCorreo: ${info.email}\nContraseña temporal: ${info.tempPassword}\n\n` +
+        `Después, cámbiala en Mi cuenta > Cambio de contraseña.`;
+
+    const whatsappLink = (info: { name: string, email: string, phone: string, tempPassword: string }) => {
+        let digits = info.phone.replace(/\D/g, '');
+        if (digits.startsWith('00')) digits = digits.slice(2);
+        // Números sin prefijo: 9 cifras que empiezan por 6/7 = España; 222/555 = Guinea Ecuatorial
+        if (digits.length === 9 && /^(222|333|555|551|550)/.test(digits)) digits = '240' + digits;
+        else if (digits.length === 9 && /^[67]/.test(digits)) digits = '34' + digits;
+        const base = digits ? `https://wa.me/${digits}` : 'https://wa.me/';
+        return `${base}?text=${encodeURIComponent(tempPasswordMessage(info))}`;
     };
 
     const confirmDeleteUser = async () => {
@@ -206,10 +224,10 @@ export const AdminUsers: React.FC = () => {
                                             <button
                                                 onClick={() => handleResetPassword(user._id, user.name)}
                                                 className="text-teal-600 hover:text-teal-800 font-bold text-xs bg-teal-50 hover:bg-teal-100 px-3 py-2 rounded-xl transition-colors shrink-0 flex items-center gap-1"
-                                                title="Solicitar cambio de contraseña"
+                                                title="Crear contraseña temporal"
                                             >
                                                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" /></svg>
-                                                Cambio
+                                                Contraseña
                                             </button>
                                             <button
                                                 onClick={() => handleDeleteUser(user._id, user.name)}
@@ -261,7 +279,7 @@ export const AdminUsers: React.FC = () => {
                                         <button
                                             onClick={() => handleResetPassword(user._id, user.name)}
                                             className="text-teal-600 hover:text-teal-800 font-black tracking-widest uppercase text-[10px] bg-teal-50 hover:bg-teal-100 h-full px-5 py-3.5 rounded-xl transition-colors shrink-0 flex items-center justify-center border border-teal-100 hover:border-teal-200"
-                                            title="Solicitar cambio de contraseña"
+                                            title="Crear contraseña temporal"
                                         >
                                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" /></svg>
                                         </button>
@@ -278,6 +296,50 @@ export const AdminUsers: React.FC = () => {
                         ))}
                     </div>
                 </>
+            )}
+
+            {/* Contraseña temporal creada */}
+            {tempPasswordInfo && (
+                <div className="fixed inset-0 z-[400] flex items-center justify-center p-4">
+                    <div className="absolute inset-0 bg-[#00151a]/80 backdrop-blur-sm" onClick={() => setTempPasswordInfo(null)}></div>
+                    <div className="relative bg-white p-8 rounded-[2rem] shadow-2xl max-w-sm w-full animate-in zoom-in duration-200">
+                        <div className="text-5xl text-center mb-4">🔑</div>
+                        <h3 className="text-xl font-black text-center text-[#00151a] mb-2">Contraseña temporal creada</h3>
+                        <p className="text-gray-500 text-sm text-center font-medium mb-6">
+                            Pásasela a <strong>{tempPasswordInfo.name}</strong>. Su contraseña anterior ya no funciona.
+                        </p>
+                        <div className="bg-gray-50 rounded-2xl p-4 mb-6 text-center">
+                            <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1">Correo</p>
+                            <p className="text-sm font-bold text-gray-700 break-all mb-3">{tempPasswordInfo.email}</p>
+                            <p className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-1">Contraseña temporal</p>
+                            <p className="text-2xl font-black text-teal-700 tracking-wider select-all">{tempPasswordInfo.tempPassword}</p>
+                        </div>
+                        <div className="flex flex-col gap-3">
+                            <a
+                                href={whatsappLink(tempPasswordInfo)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="w-full py-4 bg-[#25D366] text-white rounded-2xl font-black uppercase text-[10px] tracking-widest hover:opacity-90 transition-opacity text-center"
+                            >
+                                Enviar por WhatsApp
+                            </a>
+                            <button
+                                onClick={() => {
+                                    navigator.clipboard?.writeText(tempPasswordMessage(tempPasswordInfo)).then(() => setCopied(true)).catch(() => {});
+                                }}
+                                className="w-full py-4 bg-teal-50 text-teal-700 rounded-2xl font-black uppercase text-[10px] tracking-widest hover:bg-teal-100 transition-colors"
+                            >
+                                {copied ? '✅ Mensaje copiado' : 'Copiar mensaje'}
+                            </button>
+                            <button
+                                onClick={() => setTempPasswordInfo(null)}
+                                className="w-full py-4 bg-gray-100 text-gray-600 rounded-2xl font-black uppercase text-[10px] tracking-widest hover:bg-gray-200 transition-colors"
+                            >
+                                Cerrar
+                            </button>
+                        </div>
+                    </div>
+                </div>
             )}
 
             {/* Modal de Confirmación de Eliminación */}

@@ -103,7 +103,8 @@ router.delete('/users/:id', protect, roleManager, async (req, res) => {
 });
 
 // @route   POST /api/admin/users/:id/password
-// @desc    Solicitar cambio de contraseña al usuario
+// @desc    Crear una contraseña temporal para el usuario y devolvérsela al admin
+//          (el admin se la pasa al cliente por WhatsApp; no depende del correo)
 // @access  Private/SuperAdmin
 router.post('/users/:id/password', protect, roleManager, async (req, res) => {
     try {
@@ -116,29 +117,24 @@ router.post('/users/:id/password', protect, roleManager, async (req, res) => {
             return res.status(404).json({ message: 'Usuario no encontrado' });
         }
 
-        user.mustChangePassword = true;
+        const { randomInt } = await import('crypto');
+        const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+        let tempPassword = 'Bodipo-';
+        for (let i = 0; i < 6; i++) tempPassword += chars[randomInt(chars.length)];
+
+        user.password = tempPassword;
+        user.mustChangePassword = false;
         await user.save();
 
-        // Disparar el flujo de recuperación de contraseña automáticamente
-        const VerificationCode = (await import('../models/VerificationCode.js')).default;
-        const { sendPasswordResetEmail, generateVerificationCode } = await import('../services/emailService.js');
-
-        const code = generateVerificationCode();
-        const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 minutos
-
-        await VerificationCode.create({
+        res.json({
+            message: 'Contraseña temporal creada',
+            tempPassword,
             email: user.email,
-            code,
-            type: 'password-reset',
-            expiresAt
+            phone: user.phone || ''
         });
-
-        await sendPasswordResetEmail(user.email, code);
-
-        res.json({ message: 'El usuario deberá cambiar su contraseña. Se ha enviado un código a su correo.' });
     } catch (error) {
-        console.error('Error requesting password reset:', error);
-        res.status(500).json({ message: 'Server Error al solicitar cambio de clave' });
+        console.error('Error creating temporary password:', error);
+        res.status(500).json({ message: 'Error al crear la contraseña temporal' });
     }
 });
 
