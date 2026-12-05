@@ -12,9 +12,9 @@ interface ForgotPasswordModalProps {
 const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen, onClose, initialEmail }) => {
     const { t, appConfig } = useSettings();
     const { user } = useAuth();
-    const [method, setMethod] = useState<'email' | 'phone' | 'call'>('email');
+    const [method, setMethod] = useState<'email' | 'phone' | 'call'>(initialEmail ? 'email' : 'phone');
     const [step, setStep] = useState<'input' | 'code' | 'password'>(initialEmail ? 'code' : 'input');
-    const whatsappNumber = '34643521042';
+    const whatsappNumber = '34641992110';
     const [email, setEmail] = useState(initialEmail || '');
     const [code, setCode] = useState('');
     const [newPassword, setNewPassword] = useState('');
@@ -51,9 +51,9 @@ const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen, onClo
             alert('📧 Código enviado a tu email');
         } catch (err: any) {
             if (err.name === 'AbortError') {
-                setError('La solicitud está tardando demasiado. Prueba a contactar por WhatsApp o inténtalo de nuevo.');
+                setError('Ahora mismo no podemos enviarte el código por correo. Pulsa la pestaña WhatsApp y te ayudamos enseguida.');
             } else {
-                setError(err.message || 'Error al enviar código');
+                setError('Ahora mismo no podemos enviarte el código por correo. Pulsa la pestaña WhatsApp y te ayudamos enseguida.');
             }
         } finally {
             setLoading(false);
@@ -236,7 +236,7 @@ const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen, onClo
                             </div>
                             <div className="space-y-3">
                                 <a
-                                    href={`tel:+34643521042`}
+                                    href={`tel:+34641992110`}
                                     className="block w-full bg-[#00151a] text-white py-4 rounded-xl font-black uppercase tracking-widest text-sm hover:bg-[#007e85] transition-all shadow-xl"
                                 >
                                     Llamar ahora

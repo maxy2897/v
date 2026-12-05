@@ -1,7 +1,38 @@
 import nodemailer from 'nodemailer';
 
 // Configurar transporter de nodemailer
+// Render (plan gratis) bloquea el SMTP saliente desde sept. 2025, así que
+// si hay BREVO_API_KEY enviamos por la API HTTPS de Brevo en lugar de SMTP.
+const createBrevoTransporter = () => ({
+    sendMail: async ({ to, subject, html }) => {
+        const senderEmail = process.env.EMAIL_FROM || process.env.EMAIL_USER;
+        const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+            method: 'POST',
+            headers: {
+                'api-key': process.env.BREVO_API_KEY,
+                'Content-Type': 'application/json',
+                accept: 'application/json'
+            },
+            body: JSON.stringify({
+                sender: { name: 'Bodipo Business', email: senderEmail },
+                to: [{ email: to }],
+                subject,
+                htmlContent: html
+            }),
+            signal: AbortSignal.timeout(10000)
+        });
+        if (!res.ok) {
+            throw new Error(`Brevo ${res.status}: ${await res.text()}`);
+        }
+        return res.json();
+    }
+});
+
 const createTransporter = () => {
+    if (process.env.BREVO_API_KEY && (process.env.EMAIL_FROM || process.env.EMAIL_USER)) {
+        return createBrevoTransporter();
+    }
+
     // Verificar si las credenciales de email están configuradas
     if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
         console.warn('⚠️  EMAIL_USER o EMAIL_PASS no están configurados en .env.local');
