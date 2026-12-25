@@ -11,3 +11,9 @@ export function esNavidad(hoy: Date = new Date()): boolean {
 export function esSorteoNavidad(hoy: Date = new Date()): boolean {
   return hoy < new Date(2026, 11, 29);
 }
+
+// Felicitación de Navidad 2026 (flyer "Feliz Navidad y próspero año 2027") en la portada.
+// Se ve hasta el 7 de enero de 2027 incluido; desde el 8 desaparece sola y no vuelve.
+export function esFelicitacionNavidad(hoy: Date = new Date()): boolean {
+  return hoy < new Date(2027, 0, 8);
+}
