@@ -2,7 +2,7 @@
 // Si la pregunta encaja con un tema conocido se responde aquí (precios siempre al día);
 // si no, se intenta el asistente con IA y, si falla, se ofrece WhatsApp.
 import { EMAIL, AGENCIAS, PUNTOS_RECOGIDA } from '../constants/empresa';
-import { proximasSalidas } from '../constants/salidas';
+import { proximasSalidas, salidaUrgente } from '../constants/salidas';
 
 const WHATSAPP = '+34 641 992 110';
 
@@ -10,7 +10,9 @@ const normalizar = (t: string) =>
   t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 const fechaLarga = (d: Date) => {
-  return d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
+  const texto = d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
+  const urgente = salidaUrgente(d);
+  return urgente ? `${texto} (${urgente.nombre.toLowerCase()}, ${urgente.frase.replace(/[¡!]/g, '').toLowerCase()})` : texto;
 };
 
 const salidas = () => {
