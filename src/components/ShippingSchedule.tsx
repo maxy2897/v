@@ -1,6 +1,6 @@
 import React from 'react';
 import { useSettings } from '../context/SettingsContext';
-import { SALIDAS_AEREAS } from '../constants/salidas';
+import { SALIDAS_AEREAS, salidaUrgente } from '../constants/salidas';
 
 const ShippingSchedule: React.FC = () => {
   const { t } = useSettings();
@@ -10,7 +10,7 @@ const ShippingSchedule: React.FC = () => {
 
 
   // Calendario oficial de salidas aéreas (España → Malabo / Bata)
-  const fullSchedule = SALIDAS_AEREAS.map(date => ({ date, type: 'Aéreo', destination: 'Malabo / Bata' }));
+  const fullSchedule = SALIDAS_AEREAS.map(date => ({ date, type: 'Aéreo', destination: 'Malabo / Bata', urgente: salidaUrgente(date) }));
   
   // Ensure chronologically sorted items so that we accurately get the 'next' ones
   fullSchedule.sort((a, b) => a.date.getTime() - b.date.getTime());
@@ -36,6 +36,7 @@ const ShippingSchedule: React.FC = () => {
     type: s.type,
     status: t('schedule.book_slot'),
     destination: s.destination,
+    urgente: s.urgente,
     highlight: index === 0 // La primera de la lista es la próxima salida (destacada)
   }));
 
@@ -43,7 +44,7 @@ const ShippingSchedule: React.FC = () => {
   const processedOverview = [
     { month: 'OCTUBRE', year: 2026, m: 9, days: '13 y 27' },
     { month: 'NOVIEMBRE', year: 2026, m: 10, days: '10 y 28' },
-    { month: 'DICIEMBRE', year: 2026, m: 11, days: '8 y 22' },
+    { month: 'DICIEMBRE', year: 2026, m: 11, days: '8, 22 y 29 (urgente)' },
     { month: 'ENERO', year: 2027, m: 0, days: '11 y 25' },
     { month: 'FEBRERO', year: 2027, m: 1, days: '8 y 22' },
     { month: 'MARZO', year: 2027, m: 2, days: '8 y 22' },
@@ -82,6 +83,7 @@ const ShippingSchedule: React.FC = () => {
                  <div className="z-10">
                     <p className="text-[10px] font-black text-teal-600 uppercase tracking-widest mb-1">Próximo Envío en Curso ({nextShipment.type})</p>
                     <p className="text-xl font-black text-[#00151a] tracking-tight leading-none">{nextShipment.date.toLocaleDateString('es-ES', { day: '2-digit', month: 'long', year: 'numeric' })}</p>
+                    {nextShipment.urgente && <p className="mt-1 text-xs font-black uppercase tracking-widest text-[#E01E25]">⚡ {nextShipment.urgente.nombre} · {nextShipment.urgente.frase}</p>}
                  </div>
               </div>
            )}
@@ -105,10 +107,16 @@ const ShippingSchedule: React.FC = () => {
                 </div>
               )}
 
+
               <div className="flex justify-between items-start mb-6">
                 <div className="flex flex-col">
                   <span className="text-5xl font-black tracking-tighter">{ship.day}</span>
                   <span className="text-xs font-bold uppercase tracking-widest opacity-60">{ship.monthName}</span>
+                  {ship.urgente && (
+                    <span className="mt-3 inline-block w-fit rounded-full bg-[#E01E25] px-3 py-1 text-[10px] font-black uppercase tracking-widest text-white">
+                      ⚡ {ship.urgente.nombre} · {ship.urgente.frase}
+                    </span>
+                  )}
                 </div>
                 <div className={`p-3 rounded-2xl ${ship.highlight ? 'bg-teal-500/20 text-teal-400' : 'bg-gray-50 text-gray-400'}`}>
                   <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
